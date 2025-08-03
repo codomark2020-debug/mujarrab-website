@@ -1,0 +1,3072 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مجرب - منصة تقييم الأماكن التجارية</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.15.0/firebase-storage-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #1a73e8;
+            --secondary: #34a853;
+            --accent: #fbbc05;
+            --dark: #202124;
+            --light: #f8f9fa;
+            --gray: #5f6368;
+            --red: #ea4335;
+            --shadow: 0 4px 12px rgba(0,0,0,0.1);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            background-color: var(--light);
+            color: var(--dark);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header Styles */
+        header {
+            background: white;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            animation: slideDown 0.5s ease;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .logo i {
+            margin-left: 10px;
+            color: var(--accent);
+        }
+
+        .search-bar {
+            flex: 1;
+            max-width: 500px;
+            margin: 0 30px;
+            position: relative;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 12px 45px 12px 20px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            font-size: 16px;
+            transition: var(--transition);
+        }
+
+        .search-bar input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.2);
+        }
+
+        .search-bar button {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--gray);
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .user-actions {
+            display: flex;
+            align-items: center;
+        }
+
+        .user-menu {
+            position: relative;
+            margin-left: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .user-avatar:hover {
+            background: var(--secondary);
+        }
+
+        .user-dropdown {
+            position: absolute;
+            top: 50px;
+            left: 0;
+            background: white;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            min-width: 180px;
+            z-index: 100;
+            display: none;
+            overflow: hidden;
+        }
+
+        .user-dropdown.active {
+            display: block;
+        }
+
+        .user-dropdown a {
+            display: block;
+            padding: 12px 15px;
+            color: var(--dark);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+
+        .user-dropdown a:hover {
+            background: var(--light);
+        }
+
+        .user-dropdown a i {
+            margin-left: 10px;
+            color: var(--gray);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            font-size: 16px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1765cc;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(26, 115, 232, 0.3);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            margin-left: 10px;
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--red);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c5221f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(234, 67, 53, 0.3);
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, #1a73e8, #34a853);
+            color: white;
+            padding: 80px 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/></svg>');
+            background-size: 50px 50px;
+            opacity: 0.1;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .hero p {
+            font-size: 20px;
+            max-width: 700px;
+            margin: 0 auto 30px;
+            animation: fadeInUp 0.8s ease 0.2s both;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            animation: fadeInUp 0.8s ease 0.4s both;
+        }
+
+        .btn-white {
+            background: white;
+            color: var(--primary);
+        }
+
+        .btn-white:hover {
+            background: var(--light);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        /* Filter Section */
+        .filter-section {
+            background: white;
+            padding: 30px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 80px;
+            z-index: 100;
+        }
+
+        .filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--gray);
+        }
+
+        .filter-group select,
+        .filter-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: var(--transition);
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        /* Businesses Grid */
+        .businesses-section {
+            padding: 60px 0;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .section-header h2 {
+            font-size: 36px;
+            margin-bottom: 15px;
+            color: var(--dark);
+        }
+
+        .section-header p {
+            font-size: 18px;
+            color: var(--gray);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .businesses-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .business-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: var(--transition);
+            animation: fadeIn 0.5s ease;
+            position: relative;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .business-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+
+        .business-img {
+            height: 200px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+
+        .business-badge {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: var(--accent);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .admin-controls {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .admin-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--dark);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .admin-btn:hover {
+            background: white;
+            transform: scale(1.1);
+        }
+
+        .admin-btn.edit {
+            color: var(--primary);
+        }
+
+        .admin-btn.delete {
+            color: var(--red);
+        }
+
+        .business-info {
+            padding: 20px;
+        }
+
+        .business-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+        }
+
+        .business-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .business-rating {
+            display: flex;
+            align-items: center;
+            background: var(--light);
+            padding: 5px 10px;
+            border-radius: 20px;
+        }
+
+        .business-rating i {
+            color: var(--accent);
+            margin-left: 5px;
+        }
+
+        .business-rating span {
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .business-meta {
+            display: flex;
+            margin-bottom: 15px;
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        .business-meta i {
+            margin-left: 8px;
+            color: var(--primary);
+        }
+
+        .business-meta div {
+            margin-left: 20px;
+        }
+
+        .business-description {
+            color: var(--gray);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .business-actions {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+            border-radius: 20px;
+        }
+
+        .btn-outline-small {
+            background: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+
+        .btn-outline-small:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Auth Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.4s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            padding: 25px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: var(--gray);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .close-btn:hover {
+            color: var(--red);
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 25px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 25px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            font-weight: 600;
+            color: var(--gray);
+            cursor: pointer;
+            transition: var(--transition);
+            border-bottom: 3px solid transparent;
+        }
+
+        .auth-tab.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+        }
+
+        .auth-form {
+            display: none;
+        }
+
+        .auth-form.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: var(--transition);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+        }
+
+        .form-error {
+            color: var(--red);
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .form-error.show {
+            display: block;
+        }
+
+        .auth-social {
+            margin-top: 25px;
+            text-align: center;
+        }
+
+        .auth-social p {
+            color: var(--gray);
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .auth-social p::before,
+        .auth-social p::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            width: 40%;
+            height: 1px;
+            background: #eee;
+        }
+
+        .auth-social p::before {
+            right: 0;
+        }
+
+        .auth-social p::after {
+            left: 0;
+        }
+
+        .social-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .social-btn {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            color: var(--dark);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .social-btn:hover {
+            background: var(--light);
+            transform: translateY(-2px);
+        }
+
+        .social-btn i {
+            margin-left: 8px;
+        }
+
+        .google-btn {
+            color: #ea4335;
+        }
+
+        .facebook-btn {
+            color: #1877f2;
+        }
+
+        /* Review Modal */
+        .review-modal-content {
+            max-width: 600px;
+        }
+
+        .review-form {
+            margin-bottom: 30px;
+        }
+
+        .rating-group {
+            margin-bottom: 25px;
+        }
+
+        .rating-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .rating-item:last-child {
+            border-bottom: none;
+        }
+
+        .rating-label {
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .star-rating {
+            display: flex;
+            flex-direction: row-reverse;
+        }
+
+        .star-rating input {
+            display: none;
+        }
+
+        .star-rating label {
+            color: #ddd;
+            font-size: 24px;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-right: 5px;
+        }
+
+        .star-rating input:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label {
+            color: var(--accent);
+        }
+
+        .review-summary {
+            background: var(--light);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .review-summary h3 {
+            margin-bottom: 15px;
+            color: var(--dark);
+        }
+
+        .overall-rating {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .overall-rating .stars {
+            font-size: 24px;
+            color: var(--accent);
+            margin-left: 10px;
+        }
+
+        .overall-rating .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .rating-breakdown {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .rating-bar {
+            margin-bottom: 8px;
+        }
+
+        .rating-bar-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: var(--gray);
+        }
+
+        .rating-bar-progress {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .rating-bar-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        .reviews-list {
+            margin-top: 30px;
+        }
+
+        .review-item {
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            transition: var(--transition);
+        }
+
+        .review-item:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .reviewer-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .reviewer-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            margin-left: 10px;
+        }
+
+        .reviewer-name {
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .review-date {
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        .review-rating {
+            display: flex;
+            color: var(--accent);
+        }
+
+        .review-content {
+            color: var(--gray);
+            line-height: 1.6;
+        }
+
+        /* Add Business Modal */
+        .add-business-form .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .image-upload {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .image-upload:hover {
+            border-color: var(--primary);
+            background: rgba(26, 115, 232, 0.05);
+        }
+
+        .image-upload i {
+            font-size: 48px;
+            color: var(--gray);
+            margin-bottom: 15px;
+        }
+
+        .image-preview {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        /* Admin Badge */
+        .admin-badge {
+            background: var(--red);
+            color: white;
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-right: 8px;
+        }
+
+        /* Delete Confirmation Modal */
+        .delete-confirmation {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .delete-confirmation i {
+            font-size: 48px;
+            color: var(--red);
+            margin-bottom: 20px;
+        }
+
+        .delete-confirmation h3 {
+            margin-bottom: 15px;
+            color: var(--dark);
+        }
+
+        .delete-confirmation p {
+            margin-bottom: 25px;
+            color: var(--gray);
+        }
+
+        .delete-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        /* WhatsApp Button */
+        .whatsapp-float {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            bottom: 40px;
+            left: 40px;
+            background-color: #25d366;
+            color: #FFF;
+            border-radius: 50px;
+            text-align: center;
+            font-size: 30px;
+            box-shadow: 2px 2px 3px #999;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .whatsapp-float:hover {
+            transform: scale(1.1);
+            box-shadow: 3px 3px 5px #666;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--dark);
+            color: white;
+            padding: 60px 0 30px;
+            margin-top: 80px;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .footer-column h3 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 12px;
+        }
+
+        .footer-links a {
+            color: #bbb;
+            text-decoration: none;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+        }
+
+        .footer-links a:hover {
+            color: white;
+            transform: translateX(-5px);
+        }
+
+        .footer-links i {
+            margin-left: 10px;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .social-links a {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            transition: var(--transition);
+        }
+
+        .social-links a:hover {
+            background: var(--primary);
+            transform: translateY(-5px);
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #bbb;
+            font-size: 14px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .search-bar {
+                order: 3;
+                max-width: 100%;
+                margin: 0;
+            }
+
+            .hero h1 {
+                font-size: 36px;
+            }
+
+            .hero p {
+                font-size: 18px;
+            }
+
+            .businesses-grid {
+                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .filter-container {
+                flex-direction: column;
+            }
+
+            .filter-group {
+                width: 100%;
+            }
+
+            .businesses-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-content {
+                margin: 20px;
+            }
+
+            .rating-breakdown {
+                grid-template-columns: 1fr;
+            }
+
+            .add-business-form .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .whatsapp-float {
+                width: 50px;
+                height: 50px;
+                bottom: 20px;
+                left: 20px;
+                font-size: 24px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .hero h1 {
+                font-size: 28px;
+            }
+
+            .hero p {
+                font-size: 16px;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .business-actions {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .social-buttons {
+                flex-direction: column;
+            }
+
+            .delete-actions {
+                flex-direction: column;
+            }
+        }
+
+        /* Loading Animation */
+        .loader {
+            display: none;
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 50px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--dark);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 50px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: var(--transition);
+            z-index: 3000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.error {
+            background: var(--red);
+        }
+
+        .toast.success {
+            background: var(--secondary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-star"></i>
+                    مجرب
+                </div>
+                <div class="search-bar">
+                    <input type="text" id="searchInput" placeholder="ابحث عن متجر، مطعم، أو خدمة...">
+                    <button><i class="fas fa-search"></i></button>
+                </div>
+                <div class="user-actions">
+                    <div id="authButtons">
+                        <button class="btn btn-primary" id="loginBtn">تسجيل الدخول</button>
+                    </div>
+                    <div class="user-menu" id="userMenu" style="display: none;">
+                        <div class="user-avatar" id="userAvatar">م</div>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="#" id="addBusinessBtn" style="display: none;">
+                                <i class="fas fa-plus-circle"></i> إضافة مكان
+                            </a>
+                            <a href="#" id="profileBtn">
+                                <i class="fas fa-user"></i> ملفي الشخصي
+                            </a>
+                            <a href="#" id="myReviewsBtn">
+                                <i class="fas fa-star"></i> تقييماتي
+                            </a>
+                            <a href="#" id="logoutBtn">
+                                <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <h1>اكتشف أفضل الأماكن التجارية في مصر</h1>
+                <p>شارك تجاربك، اقرأ تقييمات الآخرين، واتخذ قرارات مستنيرة بناءً على آراء مجتمعنا</p>
+                <div class="hero-buttons">
+                    <button class="btn btn-white" id="exploreBtn">استكشف الآن</button>
+                    <button class="btn btn-outline" id="howItWorksBtn">كيف يعمل؟</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filter Section -->
+    <section class="filter-section">
+        <div class="container">
+            <div class="filter-container">
+                <div class="filter-group">
+                    <label>الفئة</label>
+                    <select id="categoryFilter">
+                        <option value="all">جميع الفئات</option>
+                        <option value="restaurant">مطاعم</option>
+                        <option value="store">متاجر</option>
+                        <option value="service">خدمات</option>
+                        <option value="hotel">فنادق</option>
+                        <option value="health">صحة</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>المحافظة</label>
+                    <select id="regionFilter">
+                        <option value="all">جميع المحافظات</option>
+                        <option value="cairo">القاهرة</option>
+                        <option value="alexandria">الإسكندرية</option>
+                        <option value="giza">الجيزة</option>
+                        <option value="sharkia">الشرقية</option>
+                        <option value="daqahliya">الدقهلية</option>
+                        <option value="gharbiya">الغربية</option>
+                        <option value="monufia">المنوفية</option>
+                        <option value="beheira">البحيرة</option>
+                        <option value="kafrelshaikh">كفر الشيخ</option>
+                        <option value="damietta">دمياط</option>
+                        <option value="port">بورسعيد</option>
+                        <option value="ismailia">الإسماعيلية</option>
+                        <option value="suez">السويس</option>
+                        <option value="northsinai">شمال سيناء</option>
+                        <option value="southsinai">جنوب سيناء</option>
+                        <option value="faiyum">الفيوم</option>
+                        <option value="benisuef">بني سويف</option>
+                        <option value="minya">المنيا</option>
+                        <option value="assiut">أسيوط</option>
+                        <option value="sohag">سوهاج</option>
+                        <option value="qena">قنا</option>
+                        <option value="luxor">الأقصر</option>
+                        <option value="aswan">أسوان</option>
+                        <option value="redsea">البحر الأحمر</option>
+                        <option value="newvalley">الوادي الجديد</option>
+                        <option value="matruh">مطروح</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>البحث</label>
+                    <input type="text" id="searchInput" placeholder="ابحث عن اسم...">
+                </div>
+                <div class="filter-actions">
+                    <button class="btn btn-primary" id="applyFilters">تطبيق الفلتر</button>
+                    <button class="btn btn-outline" id="resetFilters">إعادة تعيين</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Businesses Section -->
+    <section class="businesses-section">
+        <div class="container">
+            <div class="section-header">
+                <h2>أشهر الأماكن التجارية</h2>
+                <p>اكتشف أفضل المتاجر والمطاعم والخدمات التي تم تقييمها من قبل مجتمعنا</p>
+            </div>
+            
+            <div class="businesses-grid" id="businessesGrid">
+                <!-- Business cards will be dynamically generated here -->
+            </div>
+            
+            <div class="loader" id="loader"></div>
+        </div>
+    </section>
+
+    <!-- Auth Modal -->
+    <div class="modal" id="authModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">مرحباً بك في مجرب</h2>
+                <button class="close-btn" id="closeAuthModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="auth-tabs">
+                    <div class="auth-tab active" id="loginTab">تسجيل الدخول</div>
+                    <div class="auth-tab" id="registerTab">إنشاء حساب</div>
+                </div>
+                
+                <form class="auth-form active" id="loginForm">
+                    <div class="form-group">
+                        <label>البريد الإلكتروني</label>
+                        <input type="email" id="loginEmail" placeholder="example@email.com" required>
+                        <div class="form-error" id="loginEmailError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور</label>
+                        <input type="password" id="loginPassword" placeholder="أدخل كلمة المرور" required>
+                        <div class="form-error" id="loginPasswordError"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">تسجيل الدخول</button>
+                </form>
+                
+                <form class="auth-form" id="registerForm">
+                    <div class="form-group">
+                        <label>الاسم الكامل</label>
+                        <input type="text" id="registerName" placeholder="أدخل اسمك الكامل" required>
+                        <div class="form-error" id="registerNameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>البريد الإلكتروني</label>
+                        <input type="email" id="registerEmail" placeholder="example@email.com" required>
+                        <div class="form-error" id="registerEmailError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور</label>
+                        <input type="password" id="registerPassword" placeholder="أدخل كلمة المرور" required>
+                        <div class="form-error" id="registerPasswordError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>تأكيد كلمة المرور</label>
+                        <input type="password" id="registerConfirmPassword" placeholder="أعد إدخال كلمة المرور" required>
+                        <div class="form-error" id="registerConfirmPasswordError"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">إنشاء حساب</button>
+                </form>
+                
+                <div class="auth-social">
+                    <p>أو سجل الدخول باستخدام</p>
+                    <div class="social-buttons">
+                        <button class="social-btn google-btn" id="googleLoginBtn">
+                            <i class="fab fa-google"></i> Google
+                        </button>
+                        <button class="social-btn facebook-btn" id="facebookLoginBtn">
+                            <i class="fab fa-facebook-f"></i> Facebook
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Review Modal -->
+    <div class="modal" id="reviewModal">
+        <div class="modal-content review-modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">تقييم المكان</h2>
+                <button class="close-btn" id="closeReviewModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="review-summary" id="reviewSummary">
+                    <h3 id="businessName">مطعم الزهراء</h3>
+                    <div class="overall-rating">
+                        <div class="stars" id="overallStars">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star-half-alt"></i>
+                        </div>
+                        <div class="value" id="overallRating">4.5</div>
+                    </div>
+                    <div class="rating-breakdown" id="ratingBreakdown">
+                        <!-- Rating breakdown will be dynamically generated -->
+                    </div>
+                </div>
+
+                <form class="review-form" id="reviewForm">
+                    <div class="rating-group">
+                        <div class="rating-item">
+                            <div class="rating-label">الجودة</div>
+                            <div class="star-rating">
+                                <input type="radio" id="quality5" name="quality" value="5">
+                                <label for="quality5"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="quality4" name="quality" value="4">
+                                <label for="quality4"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="quality3" name="quality" value="3">
+                                <label for="quality3"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="quality2" name="quality" value="2">
+                                <label for="quality2"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="quality1" name="quality" value="1">
+                                <label for="quality1"><i class="fas fa-star"></i></label>
+                            </div>
+                        </div>
+                        <div class="rating-item">
+                            <div class="rating-label">الخدمة</div>
+                            <div class="star-rating">
+                                <input type="radio" id="service5" name="service" value="5">
+                                <label for="service5"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="service4" name="service" value="4">
+                                <label for="service4"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="service3" name="service" value="3">
+                                <label for="service3"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="service2" name="service" value="2">
+                                <label for="service2"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="service1" name="service" value="1">
+                                <label for="service1"><i class="fas fa-star"></i></label>
+                            </div>
+                        </div>
+                        <div class="rating-item">
+                            <div class="rating-label">النظافة</div>
+                            <div class="star-rating">
+                                <input type="radio" id="clean5" name="clean" value="5">
+                                <label for="clean5"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="clean4" name="clean" value="4">
+                                <label for="clean4"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="clean3" name="clean" value="3">
+                                <label for="clean3"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="clean2" name="clean" value="2">
+                                <label for="clean2"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="clean1" name="clean" value="1">
+                                <label for="clean1"><i class="fas fa-star"></i></label>
+                            </div>
+                        </div>
+                        <div class="rating-item">
+                            <div class="rating-label">القيمة</div>
+                            <div class="star-rating">
+                                <input type="radio" id="value5" name="value" value="5">
+                                <label for="value5"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="value4" name="value" value="4">
+                                <label for="value4"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="value3" name="value" value="3">
+                                <label for="value3"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="value2" name="value" value="2">
+                                <label for="value2"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="value1" name="value" value="1">
+                                <label for="value1"><i class="fas fa-star"></i></label>
+                            </div>
+                        </div>
+                        <div class="rating-item">
+                            <div class="rating-label">الأجواء</div>
+                            <div class="star-rating">
+                                <input type="radio" id="atmosphere5" name="atmosphere" value="5">
+                                <label for="atmosphere5"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="atmosphere4" name="atmosphere" value="4">
+                                <label for="atmosphere4"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="atmosphere3" name="atmosphere" value="3">
+                                <label for="atmosphere3"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="atmosphere2" name="atmosphere" value="2">
+                                <label for="atmosphere2"><i class="fas fa-star"></i></label>
+                                <input type="radio" id="atmosphere1" name="atmosphere" value="1">
+                                <label for="atmosphere1"><i class="fas fa-star"></i></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>تعليقك</label>
+                        <textarea id="reviewComment" placeholder="شارك تجربتك مع هذا المكان..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">إرسال التقييم</button>
+                </form>
+
+                <div class="reviews-list" id="reviewsList">
+                    <h3>آخر التقييمات</h3>
+                    <!-- Reviews will be dynamically loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Business Modal -->
+    <div class="modal" id="addBusinessModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">إضافة مكان جديد</h2>
+                <button class="close-btn" id="closeAddBusinessModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form class="add-business-form" id="addBusinessForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>اسم المكان</label>
+                            <input type="text" id="businessNameInput" placeholder="أدخل اسم المكان" required>
+                        </div>
+                        <div class="form-group">
+                            <label>الفئة</label>
+                            <select id="businessCategory" required>
+                                <option value="">اختر الفئة</option>
+                                <option value="restaurant">مطعم</option>
+                                <option value="store">متجر</option>
+                                <option value="service">خدمة</option>
+                                <option value="hotel">فندق</option>
+                                <option value="health">صحة</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>المحافظة</label>
+                            <select id="businessRegion" required>
+                                <option value="">اختر المحافظة</option>
+                                <option value="cairo">القاهرة</option>
+                                <option value="alexandria">الإسكندرية</option>
+                                <option value="giza">الجيزة</option>
+                                <option value="sharkia">الشرقية</option>
+                                <option value="daqahliya">الدقهلية</option>
+                                <option value="gharbiya">الغربية</option>
+                                <option value="monufia">المنوفية</option>
+                                <option value="beheira">البحيرة</option>
+                                <option value="kafrelshaikh">كفر الشيخ</option>
+                                <option value="damietta">دمياط</option>
+                                <option value="port">بورسعيد</option>
+                                <option value="ismailia">الإسماعيلية</option>
+                                <option value="suez">السويس</option>
+                                <option value="northsinai">شمال سيناء</option>
+                                <option value="southsinai">جنوب سيناء</option>
+                                <option value="faiyum">الفيوم</option>
+                                <option value="benisuef">بني سويف</option>
+                                <option value="minya">المنيا</option>
+                                <option value="assiut">أسيوط</option>
+                                <option value="sohag">سوهاج</option>
+                                <option value="qena">قنا</option>
+                                <option value="luxor">الأقصر</option>
+                                <option value="aswan">أسوان</option>
+                                <option value="redsea">البحر الأحمر</option>
+                                <option value="newvalley">الوادي الجديد</option>
+                                <option value="matruh">مطروح</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>العنوان</label>
+                            <input type="text" id="businessAddress" placeholder="أدخل العنوان التفصيلي" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>وصف المكان</label>
+                        <textarea id="businessDescription" placeholder="أدخل وصفاً للمكان..." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>صور المكان</label>
+                        <div class="image-upload" id="imageUpload">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>انقر لرفع الصور أو اسحبها إلى هنا</p>
+                            <input type="file" id="businessImages" multiple accept="image/*" style="display: none;">
+                        </div>
+                        <div class="image-preview" id="imagePreview"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">إضافة المكان</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Business Modal -->
+    <div class="modal" id="editBusinessModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">تعديل بيانات المكان</h2>
+                <button class="close-btn" id="closeEditBusinessModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form class="add-business-form" id="editBusinessForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>اسم المكان</label>
+                            <input type="text" id="editBusinessNameInput" placeholder="أدخل اسم المكان" required>
+                        </div>
+                        <div class="form-group">
+                            <label>الفئة</label>
+                            <select id="editBusinessCategory" required>
+                                <option value="">اختر الفئة</option>
+                                <option value="restaurant">مطعم</option>
+                                <option value="store">متجر</option>
+                                <option value="service">خدمة</option>
+                                <option value="hotel">فندق</option>
+                                <option value="health">صحة</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>المحافظة</label>
+                            <select id="editBusinessRegion" required>
+                                <option value="">اختر المحافظة</option>
+                                <option value="cairo">القاهرة</option>
+                                <option value="alexandria">الإسكندرية</option>
+                                <option value="giza">الجيزة</option>
+                                <option value="sharkia">الشرقية</option>
+                                <option value="daqahliya">الدقهلية</option>
+                                <option value="gharbiya">الغربية</option>
+                                <option value="monufia">المنوفية</option>
+                                <option value="beheira">البحيرة</option>
+                                <option value="kafrelshaikh">كفر الشيخ</option>
+                                <option value="damietta">دمياط</option>
+                                <option value="port">بورسعيد</option>
+                                <option value="ismailia">الإسماعيلية</option>
+                                <option value="suez">السويس</option>
+                                <option value="northsinai">شمال سيناء</option>
+                                <option value="southsinai">جنوب سيناء</option>
+                                <option value="faiyum">الفيوم</option>
+                                <option value="benisuef">بني سويف</option>
+                                <option value="minya">المنيا</option>
+                                <option value="assiut">أسيوط</option>
+                                <option value="sohag">سوهاج</option>
+                                <option value="qena">قنا</option>
+                                <option value="luxor">الأقصر</option>
+                                <option value="aswan">أسوان</option>
+                                <option value="redsea">البحر الأحمر</option>
+                                <option value="newvalley">الوادي الجديد</option>
+                                <option value="matruh">مطروح</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>العنوان</label>
+                            <input type="text" id="editBusinessAddress" placeholder="أدخل العنوان التفصيلي" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>وصف المكان</label>
+                        <textarea id="editBusinessDescription" placeholder="أدخل وصفاً للمكان..." required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>صور المكان</label>
+                        <div class="image-upload" id="editImageUpload">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>انقر لرفع الصور أو اسحبها إلى هنا</p>
+                            <input type="file" id="editBusinessImages" multiple accept="image/*" style="display: none;">
+                        </div>
+                        <div class="image-preview" id="editImagePreview"></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">حفظ التغييرات</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal" id="deleteModal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-body">
+                <div class="delete-confirmation">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h3>تأكيد الحذف</h3>
+                    <p>هل أنت متأكد من رغبتك في حذف هذا المكان؟ لا يمكن التراجع عن هذا الإجراء.</p>
+                    <div class="delete-actions">
+                        <button class="btn btn-outline" id="cancelDelete">إلغاء</button>
+                        <button class="btn btn-danger" id="confirmDelete">حذف</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- WhatsApp Float Button -->
+    <a href="https://wa.me/201061661309" class="whatsapp-float" target="_blank" rel="noopener noreferrer">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-column">
+                    <h3>مجرب</h3>
+                    <p>منصتك الموثوقة لتقييم واكتشاف أفضل الأماكن التجارية في مصر.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                <div class="footer-column">
+                    <h3>روابط سريعة</h3>
+                    <ul class="footer-links">
+                        <li><a href="#"><i class="fas fa-home"></i> الرئيسية</a></li>
+                        <li><a href="#"><i class="fas fa-search"></i> البحث</a></li>
+                        <li><a href="#"><i class="fas fa-star"></i> الأعلى تقييماً</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>الفئات</h3>
+                    <ul class="footer-links">
+                        <li><a href="#"><i class="fas fa-utensils"></i> مطاعم</a></li>
+                        <li><a href="#"><i class="fas fa-shopping-bag"></i> متاجر</a></li>
+                        <li><a href="#"><i class="fas fa-concierge-bell"></i> خدمات</a></li>
+                        <li><a href="#"><i class="fas fa-bed"></i> فنادق</a></li>
+                    </ul>
+                </div>
+                <div class="footer-column">
+                    <h3>تواصل معنا</h3>
+                    <ul class="footer-links">
+                        <li><a href="mailto:info@mujarrab.com"><i class="fas fa-envelope"></i> info@mujarrab.com</a></li>
+                        <li><a href="tel:+201061661309"><i class="fas fa-phone"></i> +20 106 166 1309</a></li>
+                        <li><a href="https://wa.me/201061661309" target="_blank" rel="noopener noreferrer"><i class="fab fa-whatsapp"></i> واتساب الدعم</a></li>
+                        <li><a href="#"><i class="fas fa-map-marker-alt"></i> مصر، التجمع الأول 15 A</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2023 مجرب. جميع الحقوق محفوظة.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAsqSNSNiOkJT0gcirr8HIOIpfriZ-yBp4",
+            authDomain: "mojarrab-775c4.firebaseapp.com",
+            projectId: "mojarrab-775c4",
+            storageBucket: "mojarrab-775c4.firebasestorage.app",
+            messagingSenderId: "461889117705",
+            appId: "1:461889117705:web:87beff0c730dadec5be2d8"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+        const storage = firebase.storage();
+
+        // DOM elements
+        const businessesGrid = document.getElementById('businessesGrid');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const regionFilter = document.getElementById('regionFilter');
+        const searchInput = document.getElementById('searchInput');
+        const applyFiltersBtn = document.getElementById('applyFilters');
+        const resetFiltersBtn = document.getElementById('resetFilters');
+        const authModal = document.getElementById('authModal');
+        const reviewModal = document.getElementById('reviewModal');
+        const addBusinessModal = document.getElementById('addBusinessModal');
+        const editBusinessModal = document.getElementById('editBusinessModal');
+        const deleteModal = document.getElementById('deleteModal');
+        const loginBtn = document.getElementById('loginBtn');
+        const authButtons = document.getElementById('authButtons');
+        const userMenu = document.getElementById('userMenu');
+        const userAvatar = document.getElementById('userAvatar');
+        const userDropdown = document.getElementById('userDropdown');
+        const loginTab = document.getElementById('loginTab');
+        const registerTab = document.getElementById('registerTab');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const reviewForm = document.getElementById('reviewForm');
+        const addBusinessForm = document.getElementById('addBusinessForm');
+        const editBusinessForm = document.getElementById('editBusinessForm');
+        const imageUpload = document.getElementById('imageUpload');
+        const businessImages = document.getElementById('businessImages');
+        const imagePreview = document.getElementById('imagePreview');
+        const editImageUpload = document.getElementById('editImageUpload');
+        const editBusinessImages = document.getElementById('editBusinessImages');
+        const editImagePreview = document.getElementById('editImagePreview');
+        const toast = document.getElementById('toast');
+        const loader = document.getElementById('loader');
+        const addBusinessBtn = document.getElementById('addBusinessBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const cancelDelete = document.getElementById('cancelDelete');
+        const confirmDelete = document.getElementById('confirmDelete');
+
+        // Current user and selected business
+        let currentUser = null;
+        let currentUserData = null;
+        let selectedBusinessId = null;
+        let selectedBusinessData = null;
+        let businessToDelete = null;
+
+        // Initialize the page
+        document.addEventListener('DOMContentLoaded', () => {
+            setupEventListeners();
+            checkAuthState();
+            loadBusinesses();
+            createAdminAccount();
+            createSampleBusinesses();
+        });
+
+        // Create admin account
+        function createAdminAccount() {
+            const adminEmail = 'admin@mujarrab.com';
+            const adminPassword = 'Admin123456';
+            
+            auth.createUserWithEmailAndPassword(adminEmail, adminPassword)
+                .then(userCredential => {
+                    // Update user profile
+                    return userCredential.user.updateProfile({
+                        displayName: 'مشرف النظام'
+                    });
+                })
+                .then(() => {
+                    // Create admin user document in Firestore
+                    return db.collection('users').doc(auth.currentUser.uid).set({
+                        name: 'مشرف النظام',
+                        email: adminEmail,
+                        role: 'admin',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                })
+                .then(() => {
+                    console.log('Admin account created successfully');
+                    showToast('تم إنشاء حساب المشرف بنجاح', 'success');
+                })
+                .catch(error => {
+                    // Admin account might already exist
+                    if (error.code === 'auth/email-already-in-use') {
+                        console.log('Admin account already exists');
+                    } else {
+                        console.error('Error creating admin account:', error);
+                    }
+                });
+        }
+
+        // Create sample businesses if none exist
+        function createSampleBusinesses() {
+            db.collection('businesses').get().then(snapshot => {
+                if (snapshot.empty) {
+                    const sampleBusinesses = [
+                        {
+                            name: "مطعم الزهراء",
+                            category: "restaurant",
+                            region: "cairo",
+                            address: "شارع التحرير، وسط القاهرة",
+                            description: "مطعم عربي أصيل يقدم أشهى الأطباق الشرقية في أجواء عائلية مميزة.",
+                            imageUrl: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+                            rating: 4.5,
+                            reviewsCount: 124,
+                            ratings: {
+                                quality: 4.7,
+                                service: 4.3,
+                                cleanliness: 4.8,
+                                value: 4.2,
+                                atmosphere: 4.5
+                            }
+                        },
+                        {
+                            name: "مركز التسوق النخبة",
+                            category: "store",
+                            region: "alexandria",
+                            address: "كورنيش النيل، الإسكندرية",
+                            description: "مركز تسوق فاخر يجمع بين أشهر الماركات العالمية والمحلية.",
+                            imageUrl: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+                            rating: 4.2,
+                            reviewsCount: 89,
+                            ratings: {
+                                quality: 4.3,
+                                service: 4.1,
+                                cleanliness: 4.5,
+                                value: 4.0,
+                                atmosphere: 4.2
+                            }
+                        },
+                        {
+                            name: "صالون التجميل الأنيق",
+                            category: "service",
+                            region: "giza",
+                            address: "مدينة نصر، الجيزة",
+                            description: "صالون تجميل عصري يقدم أحدث خدمات التجميل والعناية بالبشرة.",
+                            imageUrl: "https://images.unsplash.com/photo-1560066984-138dadb4c035?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+                            rating: 4.7,
+                            reviewsCount: 56,
+                            ratings: {
+                                quality: 4.8,
+                                service: 4.6,
+                                cleanliness: 4.9,
+                                value: 4.5,
+                                atmosphere: 4.7
+                            }
+                        },
+                        {
+                            name: "فندق البستان",
+                            category: "hotel",
+                            region: "luxor",
+                            address: "شارع الكورنيش، الأقصر",
+                            description: "فندق فاخر مع إطلالات رائعة على النيل وخدمات متميزة للضيوف.",
+                            imageUrl: "https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+                            rating: 4.8,
+                            reviewsCount: 210,
+                            ratings: {
+                                quality: 4.9,
+                                service: 4.8,
+                                cleanliness: 4.9,
+                                value: 4.6,
+                                atmosphere: 4.8
+                            }
+                        },
+                        {
+                            name: "مركز الرعاية الصحية",
+                            category: "health",
+                            region: "cairo",
+                            address: "مدينة نصر، القاهرة",
+                            description: "مركز طبي متكامل يقدم خدمات الرعاية الصحية بأعلى معايير الجودة.",
+                            imageUrl: "https://images.unsplash.com/photo-1576091160550-2173dba999ef?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+                            rating: 4.3,
+                            reviewsCount: 78,
+                            ratings: {
+                                quality: 4.4,
+                                service: 4.2,
+                                cleanliness: 4.5,
+                                value: 4.1,
+                                atmosphere: 4.3
+                            }
+                        },
+                        {
+                            name: "مقهى الكتب",
+                            category: "restaurant",
+                            region: "alexandria",
+                            address: "سان ستيفانو، الإسكندرية",
+                            description: "مقهى هادئ يجمع بين القهوة المميزة وقراءة الكتب في أجواء مريحة.",
+                            imageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80",
+                            rating: 4.6,
+                            reviewsCount: 92,
+                            ratings: {
+                                quality: 4.7,
+                                service: 4.5,
+                                cleanliness: 4.6,
+                                value: 4.4,
+                                atmosphere: 4.8
+                            }
+                        }
+                    ];
+
+                    sampleBusinesses.forEach(business => {
+                        db.collection('businesses').add({
+                            ...business,
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    });
+                }
+            });
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Auth buttons
+            loginBtn.addEventListener('click', () => openAuthModal('login'));
+            
+            // Auth modal
+            document.getElementById('closeAuthModal').addEventListener('click', closeAuthModal);
+            loginTab.addEventListener('click', () => switchAuthTab('login'));
+            registerTab.addEventListener('click', () => switchAuthTab('register'));
+            loginForm.addEventListener('submit', handleLogin);
+            registerForm.addEventListener('submit', handleRegister);
+            
+            // Social login
+            document.getElementById('googleLoginBtn').addEventListener('click', () => socialLogin('google'));
+            document.getElementById('facebookLoginBtn').addEventListener('click', () => socialLogin('facebook'));
+            
+            // User menu
+            userAvatar.addEventListener('click', toggleUserDropdown);
+            addBusinessBtn.addEventListener('click', openAddBusinessModal);
+            logoutBtn.addEventListener('click', handleLogout);
+            
+            // Review modal
+            document.getElementById('closeReviewModal').addEventListener('click', closeReviewModal);
+            reviewForm.addEventListener('submit', handleReviewSubmit);
+            
+            // Add business modal
+            document.getElementById('closeAddBusinessModal').addEventListener('click', closeAddBusinessModal);
+            addBusinessForm.addEventListener('submit', handleAddBusiness);
+            imageUpload.addEventListener('click', () => businessImages.click());
+            businessImages.addEventListener('change', handleImageUpload);
+            
+            // Edit business modal
+            document.getElementById('closeEditBusinessModal').addEventListener('click', closeEditBusinessModal);
+            editBusinessForm.addEventListener('submit', handleEditBusiness);
+            editImageUpload.addEventListener('click', () => editBusinessImages.click());
+            editBusinessImages.addEventListener('change', handleEditImageUpload);
+            
+            // Delete modal
+            cancelDelete.addEventListener('click', closeDeleteModal);
+            confirmDelete.addEventListener('click', handleDeleteBusiness);
+            
+            // Filters
+            applyFiltersBtn.addEventListener('click', applyFilters);
+            resetFiltersBtn.addEventListener('click', resetFilters);
+            
+            // Search
+            searchInput.addEventListener('input', () => {
+                if (searchInput.value.length > 2 || searchInput.value.length === 0) {
+                    applyFilters();
+                }
+            });
+            
+            // Hero buttons
+            document.getElementById('exploreBtn').addEventListener('click', () => {
+                document.querySelector('.businesses-section').scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            // Close modals when clicking outside
+            window.addEventListener('click', (e) => {
+                if (e.target === authModal) closeAuthModal();
+                if (e.target === reviewModal) closeReviewModal();
+                if (e.target === addBusinessModal) closeAddBusinessModal();
+                if (e.target === editBusinessModal) closeEditBusinessModal();
+                if (e.target === deleteModal) closeDeleteModal();
+            });
+        }
+
+        // Check authentication state
+        function checkAuthState() {
+            auth.onAuthStateChanged(async user => {
+                if (user) {
+                    currentUser = user;
+                    
+                    // Get user data from Firestore
+                    try {
+                        const userDoc = await db.collection('users').doc(user.uid).get();
+                        if (userDoc.exists) {
+                            currentUserData = userDoc.data();
+                        } else {
+                            // Create user document if it doesn't exist
+                            await db.collection('users').doc(user.uid).set({
+                                name: user.displayName || 'مستخدم',
+                                email: user.email,
+                                role: 'user', // Default role is user
+                                photoURL: user.photoURL || null,
+                                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                            });
+                            
+                            // Get the newly created user data
+                            const newUserDoc = await db.collection('users').doc(user.uid).get();
+                            currentUserData = newUserDoc.data();
+                        }
+                        
+                        showUserMenu(user, currentUserData);
+                    } catch (error) {
+                        console.error('Error getting user data:', error);
+                        showToast('حدث خطأ في جلب بيانات المستخدم', 'error');
+                    }
+                } else {
+                    currentUser = null;
+                    currentUserData = null;
+                    showAuthButtons();
+                }
+            });
+        }
+
+        // Show user menu
+        function showUserMenu(user, userData) {
+            authButtons.style.display = 'none';
+            userMenu.style.display = 'block';
+            
+            // Set user avatar
+            if (user.photoURL) {
+                userAvatar.style.backgroundImage = `url(${user.photoURL})`;
+                userAvatar.style.backgroundSize = 'cover';
+                userAvatar.textContent = '';
+            } else {
+                userAvatar.style.backgroundImage = '';
+                userAvatar.textContent = user.displayName ? user.displayName.charAt(0).toUpperCase() : 'م';
+            }
+            
+            // Show/hide admin options based on role
+            if (userData && userData.role === 'admin') {
+                addBusinessBtn.style.display = 'block';
+            } else {
+                addBusinessBtn.style.display = 'none';
+            }
+        }
+
+        // Show auth buttons
+        function showAuthButtons() {
+            authButtons.style.display = 'flex';
+            userMenu.style.display = 'none';
+        }
+
+        // Toggle user dropdown
+        function toggleUserDropdown() {
+            userDropdown.classList.toggle('active');
+        }
+
+        // Open auth modal
+        function openAuthModal(tab) {
+            authModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            switchAuthTab(tab);
+        }
+
+        // Close auth modal
+        function closeAuthModal() {
+            authModal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+            clearFormErrors();
+        }
+
+        // Switch auth tab
+        function switchAuthTab(tab) {
+            if (tab === 'login') {
+                loginTab.classList.add('active');
+                registerTab.classList.remove('active');
+                loginForm.classList.add('active');
+                registerForm.classList.remove('active');
+            } else {
+                loginTab.classList.remove('active');
+                registerTab.classList.add('active');
+                loginForm.classList.remove('active');
+                registerForm.classList.add('active');
+            }
+        }
+
+        // Handle login
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            clearFormErrors();
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then(() => {
+                    closeAuthModal();
+                    showToast('تم تسجيل الدخول بنجاح!', 'success');
+                })
+                .catch(error => {
+                    handleAuthError(error, 'login');
+                });
+        }
+
+        // Handle registration
+        function handleRegister(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('registerName').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const confirmPassword = document.getElementById('registerConfirmPassword').value;
+            
+            clearFormErrors();
+            
+            // Validate passwords match
+            if (password !== confirmPassword) {
+                document.getElementById('registerConfirmPasswordError').textContent = 'كلمات المرور غير متطابقة';
+                document.getElementById('registerConfirmPasswordError').classList.add('show');
+                return;
+            }
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then(userCredential => {
+                    // Update user profile with name
+                    return userCredential.user.updateProfile({
+                        displayName: name
+                    });
+                })
+                .then(() => {
+                    closeAuthModal();
+                    showToast('تم إنشاء الحساب بنجاح!', 'success');
+                })
+                .catch(error => {
+                    handleAuthError(error, 'register');
+                });
+        }
+
+        // Handle social login
+        function socialLogin(provider) {
+            let authProvider;
+            
+            if (provider === 'google') {
+                authProvider = new firebase.auth.GoogleAuthProvider();
+            } else if (provider === 'facebook') {
+                authProvider = new firebase.auth.FacebookAuthProvider();
+            }
+            
+            auth.signInWithPopup(authProvider)
+                .then(() => {
+                    closeAuthModal();
+                    showToast(`تم تسجيل الدخول باستخدام ${provider === 'google' ? 'Google' : 'Facebook'} بنجاح!`, 'success');
+                })
+                .catch(error => {
+                    showToast(`فشل تسجيل الدخول: ${error.message}`, 'error');
+                });
+        }
+
+        // Handle logout
+        function handleLogout() {
+            auth.signOut()
+                .then(() => {
+                    showToast('تم تسجيل الخروج بنجاح!', 'success');
+                })
+                .catch(error => {
+                    showToast(`فشل تسجيل الخروج: ${error.message}`, 'error');
+                });
+        }
+
+        // Handle auth errors
+        function handleAuthError(error, formType) {
+            const errorCode = error.code;
+            const errorMessage = error.message;
+            
+            let errorElementId;
+            
+            if (formType === 'login') {
+                if (errorCode === 'auth/user-not-found' || errorCode === 'auth/wrong-password') {
+                    errorElementId = 'loginPasswordError';
+                    errorMessage = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+                } else if (errorCode === 'auth/invalid-email') {
+                    errorElementId = 'loginEmailError';
+                    errorMessage = 'البريد الإلكتروني غير صالح';
+                } else {
+                    errorElementId = 'loginPasswordError';
+                }
+            } else {
+                if (errorCode === 'auth/email-already-in-use') {
+                    errorElementId = 'registerEmailError';
+                    errorMessage = 'البريد الإلكتروني مستخدم بالفعل';
+                } else if (errorCode === 'auth/invalid-email') {
+                    errorElementId = 'registerEmailError';
+                    errorMessage = 'البريد الإلكتروني غير صالح';
+                } else if (errorCode === 'auth/weak-password') {
+                    errorElementId = 'registerPasswordError';
+                    errorMessage = 'كلمة المرور ضعيفة جداً';
+                } else {
+                    errorElementId = 'registerPasswordError';
+                }
+            }
+            
+            const errorElement = document.getElementById(errorElementId);
+            errorElement.textContent = errorMessage;
+            errorElement.classList.add('show');
+        }
+
+        // Clear form errors
+        function clearFormErrors() {
+            const errorElements = document.querySelectorAll('.form-error');
+            errorElements.forEach(element => {
+                element.textContent = '';
+                element.classList.remove('show');
+            });
+        }
+
+        // Load businesses from Firestore
+        function loadBusinesses() {
+            showLoader();
+            
+            db.collection('businesses').get()
+                .then(querySnapshot => {
+                    const businesses = [];
+                    querySnapshot.forEach(doc => {
+                        businesses.push({
+                            id: doc.id,
+                            ...doc.data()
+                        });
+                    });
+                    
+                    renderBusinesses(businesses);
+                    hideLoader();
+                })
+                .catch(error => {
+                    console.error('Error loading businesses:', error);
+                    showToast('فشل تحميل البيانات', 'error');
+                    hideLoader();
+                });
+        }
+
+        // Render businesses
+        function renderBusinesses(businessesToRender) {
+            businessesGrid.innerHTML = '';
+            
+            if (businessesToRender.length === 0) {
+                businessesGrid.innerHTML = '<p style="text-align: center; grid-column: 1/-1; padding: 40px; color: var(--gray);">لا توجد نتائج مطابقة لبحثك</p>';
+                return;
+            }
+            
+            businessesToRender.forEach((business, index) => {
+                const card = document.createElement('div');
+                card.className = 'business-card';
+                card.style.animationDelay = `${index * 0.1}s`;
+                
+                const stars = generateStars(business.rating || 0);
+                
+                card.innerHTML = `
+                    <div class="business-img" style="background-image: url('${business.imageUrl || 'https://images.unsplash.com/photo-1560066984-138dadb4c035?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=80'}')">
+                        <div class="business-badge">${getCategoryName(business.category)}</div>
+                        ${currentUserData && currentUserData.role === 'admin' ? `
+                            <div class="admin-controls">
+                                <button class="admin-btn edit" onclick="openEditBusinessModal('${business.id}')">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="admin-btn delete" onclick="openDeleteModal('${business.id}')">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="business-info">
+                        <div class="business-header">
+                            <h3 class="business-title">${business.name}</h3>
+                            <div class="business-rating">
+                                <i class="fas fa-star"></i>
+                                <span>${business.rating || '0.0'}</span>
+                            </div>
+                        </div>
+                        <div class="business-meta">
+                            <div><i class="fas fa-map-marker-alt"></i> ${business.address}</div>
+                            <div><i class="fas fa-comments"></i> ${business.reviewsCount || 0} تقييم</div>
+                        </div>
+                        <p class="business-description">${business.description}</p>
+                        <div class="business-actions">
+                            <button class="btn btn-primary btn-small" onclick="openReviewModal('${business.id}')">قيّم الآن</button>
+                            <button class="btn btn-outline-small btn-outline">عرض التفاصيل</button>
+                        </div>
+                    </div>
+                `;
+                
+                businessesGrid.appendChild(card);
+            });
+        }
+
+        // Generate star rating HTML
+        function generateStars(rating) {
+            let stars = '';
+            const fullStars = Math.floor(rating);
+            const hasHalfStar = rating % 1 >= 0.5;
+            
+            for (let i = 0; i < fullStars; i++) {
+                stars += '<i class="fas fa-star"></i>';
+            }
+            
+            if (hasHalfStar) {
+                stars += '<i class="fas fa-star-half-alt"></i>';
+            }
+            
+            const emptyStars = 5 - Math.ceil(rating);
+            for (let i = 0; i < emptyStars; i++) {
+                stars += '<i class="far fa-star"></i>';
+            }
+            
+            return stars;
+        }
+
+        // Get category name in Arabic
+        function getCategoryName(category) {
+            const categories = {
+                'restaurant': 'مطعم',
+                'store': 'متجر',
+                'service': 'خدمة',
+                'hotel': 'فندق',
+                'health': 'صحة'
+            };
+            return categories[category] || category;
+        }
+
+        // Get region name in Arabic
+        function getRegionName(region) {
+            const regions = {
+                'cairo': 'القاهرة',
+                'alexandria': 'الإسكندرية',
+                'giza': 'الجيزة',
+                'sharkia': 'الشرقية',
+                'daqahliya': 'الدقهلية',
+                'gharbiya': 'الغربية',
+                'monufia': 'المنوفية',
+                'beheira': 'البحيرة',
+                'kafrelshaikh': 'كفر الشيخ',
+                'damietta': 'دمياط',
+                'port': 'بورسعيد',
+                'ismailia': 'الإسماعيلية',
+                'suez': 'السويس',
+                'northsinai': 'شمال سيناء',
+                'southsinai': 'جنوب سيناء',
+                'faiyum': 'الفيوم',
+                'benisuef': 'بني سويف',
+                'minya': 'المنيا',
+                'assiut': 'أسيوط',
+                'sohag': 'سوهاج',
+                'qena': 'قنا',
+                'luxor': 'الأقصر',
+                'aswan': 'أسوان',
+                'redsea': 'البحر الأحمر',
+                'newvalley': 'الوادي الجديد',
+                'matruh': 'مطروح'
+            };
+            return regions[region] || region;
+        }
+
+        // Apply filters
+        function applyFilters() {
+            showLoader();
+            
+            const category = categoryFilter.value;
+            const region = regionFilter.value;
+            const searchTerm = searchInput.value.toLowerCase();
+            
+            let query = db.collection('businesses');
+            
+            if (category !== 'all') {
+                query = query.where('category', '==', category);
+            }
+            
+            if (region !== 'all') {
+                query = query.where('region', '==', region);
+            }
+            
+            query.get()
+                .then(querySnapshot => {
+                    const businesses = [];
+                    querySnapshot.forEach(doc => {
+                        const business = {
+                            id: doc.id,
+                            ...doc.data()
+                        };
+                        
+                        // Apply search filter client-side
+                        if (searchTerm) {
+                            if (business.name.toLowerCase().includes(searchTerm) || 
+                                business.description.toLowerCase().includes(searchTerm)) {
+                                businesses.push(business);
+                            }
+                        } else {
+                            businesses.push(business);
+                        }
+                    });
+                    
+                    renderBusinesses(businesses);
+                    hideLoader();
+                })
+                .catch(error => {
+                    console.error('Error applying filters:', error);
+                    showToast('فشل تطبيق الفلاتر', 'error');
+                    hideLoader();
+                });
+        }
+
+        // Reset filters
+        function resetFilters() {
+            categoryFilter.value = 'all';
+            regionFilter.value = 'all';
+            searchInput.value = '';
+            loadBusinesses();
+        }
+
+        // Open review modal
+        function openReviewModal(businessId) {
+            if (!currentUser) {
+                showToast('يجب تسجيل الدخول أولاً', 'error');
+                openAuthModal('login');
+                return;
+            }
+            
+            selectedBusinessId = businessId;
+            reviewModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+            
+            // Load business details and reviews
+            loadBusinessDetails(businessId);
+            loadBusinessReviews(businessId);
+        }
+
+        // Close review modal
+        function closeReviewModal() {
+            reviewModal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+            reviewForm.reset();
+        }
+
+        // Load business details
+        function loadBusinessDetails(businessId) {
+            db.collection('businesses').doc(businessId).get()
+                .then(doc => {
+                    if (doc.exists) {
+                        selectedBusinessData = {
+                            id: doc.id,
+                            ...doc.data()
+                        };
+                        
+                        // Update business name
+                        document.getElementById('businessName').textContent = selectedBusinessData.name;
+                        
+                        // Update overall rating
+                        const rating = selectedBusinessData.rating || 0;
+                        document.getElementById('overallRating').textContent = rating.toFixed(1);
+                        
+                        // Update rating breakdown
+                        updateRatingBreakdown(selectedBusinessData.ratings || {});
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading business details:', error);
+                    showToast('فشل تحميل تفاصيل المكان', 'error');
+                });
+        }
+
+        // Update rating breakdown
+        function updateRatingBreakdown(ratings) {
+            const ratingBreakdown = document.getElementById('ratingBreakdown');
+            ratingBreakdown.innerHTML = '';
+            
+            const ratingCategories = [
+                { key: 'quality', label: 'الجودة' },
+                { key: 'service', label: 'الخدمة' },
+                { key: 'cleanliness', label: 'النظافة' },
+                { key: 'value', label: 'القيمة' },
+                { key: 'atmosphere', label: 'الأجواء' }
+            ];
+            
+            ratingCategories.forEach(category => {
+                const value = ratings[category.key] || 0;
+                const percentage = (value / 5) * 100;
+                
+                const ratingBar = document.createElement('div');
+                ratingBar.className = 'rating-bar';
+                ratingBar.innerHTML = `
+                    <div class="rating-bar-label">
+                        <span>${category.label}</span>
+                        <span>${value.toFixed(1)}</span>
+                    </div>
+                    <div class="rating-bar-progress">
+                        <div class="rating-bar-fill" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+                
+                ratingBreakdown.appendChild(ratingBar);
+            });
+        }
+
+        // Load business reviews
+        function loadBusinessReviews(businessId) {
+            const reviewsList = document.getElementById('reviewsList');
+            reviewsList.innerHTML = '<h3>آخر التقييمات</h3>';
+            
+            db.collection('reviews')
+                .where('businessId', '==', businessId)
+                .orderBy('createdAt', 'desc')
+                .limit(5)
+                .get()
+                .then(querySnapshot => {
+                    if (querySnapshot.empty) {
+                        reviewsList.innerHTML += '<p style="text-align: center; color: var(--gray);">لا توجد تقييمات بعد</p>';
+                        return;
+                    }
+                    
+                    querySnapshot.forEach(doc => {
+                        const review = doc.data();
+                        const reviewItem = createReviewElement(review);
+                        reviewsList.appendChild(reviewItem);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading reviews:', error);
+                    reviewsList.innerHTML += '<p style="text-align: center; color: var(--red);">فشل تحميل التقييمات</p>';
+                });
+        }
+
+        // Create review element
+        function createReviewElement(review) {
+            const reviewItem = document.createElement('div');
+            reviewItem.className = 'review-item';
+            
+            const date = review.createdAt ? new Date(review.createdAt.toDate()).toLocaleDateString('ar-SA') : '';
+            
+            reviewItem.innerHTML = `
+                <div class="review-header">
+                    <div class="reviewer-info">
+                        <div class="reviewer-avatar">${review.userName ? review.userName.charAt(0).toUpperCase() : 'م'}</div>
+                        <div>
+                            <div class="reviewer-name">${review.userName || 'مستخدم'}</div>
+                            <div class="review-date">${date}</div>
+                        </div>
+                    </div>
+                    <div class="review-rating">
+                        ${generateStars(review.overallRating || 0)}
+                    </div>
+                </div>
+                <div class="review-content">${review.comment || ''}</div>
+            `;
+            
+            return reviewItem;
+        }
+
+        // Handle review submit
+        function handleReviewSubmit(e) {
+            e.preventDefault();
+            
+            if (!currentUser || !selectedBusinessId) {
+                showToast('حدث خطأ، يرجى المحاولة مرة أخرى', 'error');
+                return;
+            }
+            
+            // Get ratings
+            const quality = parseInt(document.querySelector('input[name="quality"]:checked')?.value || 0);
+            const service = parseInt(document.querySelector('input[name="service"]:checked')?.value || 0);
+            const clean = parseInt(document.querySelector('input[name="clean"]:checked')?.value || 0);
+            const value = parseInt(document.querySelector('input[name="value"]:checked')?.value || 0);
+            const atmosphere = parseInt(document.querySelector('input[name="atmosphere"]:checked')?.value || 0);
+            
+            // Calculate overall rating
+            const overallRating = (quality + service + clean + value + atmosphere) / 5;
+            
+            // Get comment
+            const comment = document.getElementById('reviewComment').value;
+            
+            // Create review object
+            const review = {
+                businessId: selectedBusinessId,
+                userId: currentUser.uid,
+                userName: currentUser.displayName || 'مستخدم',
+                userPhoto: currentUser.photoURL || null,
+                quality,
+                service,
+                cleanliness: clean,
+                value,
+                atmosphere,
+                overallRating,
+                comment,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            
+            // Add review to Firestore
+            db.collection('reviews').add(review)
+                .then(() => {
+                    // Update business ratings
+                    updateBusinessRatings(selectedBusinessId);
+                    
+                    showToast('تم إرسال تقييمك بنجاح!', 'success');
+                    closeReviewModal();
+                })
+                .catch(error => {
+                    console.error('Error submitting review:', error);
+                    showToast('فشل إرسال التقييم', 'error');
+                });
+        }
+
+        // Update business ratings
+        function updateBusinessRatings(businessId) {
+            // Get all reviews for the business
+            db.collection('reviews')
+                .where('businessId', '==', businessId)
+                .get()
+                .then(querySnapshot => {
+                    if (querySnapshot.empty) return;
+                    
+                    let totalQuality = 0;
+                    let totalService = 0;
+                    let totalCleanliness = 0;
+                    let totalValue = 0;
+                    let totalAtmosphere = 0;
+                    let totalOverall = 0;
+                    
+                    querySnapshot.forEach(doc => {
+                        const review = doc.data();
+                        totalQuality += review.quality;
+                        totalService += review.service;
+                        totalCleanliness += review.cleanliness;
+                        totalValue += review.value;
+                        totalAtmosphere += review.atmosphere;
+                        totalOverall += review.overallRating;
+                    });
+                    
+                    const reviewCount = querySnapshot.size;
+                    
+                    // Calculate averages
+                    const avgQuality = totalQuality / reviewCount;
+                    const avgService = totalService / reviewCount;
+                    const avgCleanliness = totalCleanliness / reviewCount;
+                    const avgValue = totalValue / reviewCount;
+                    const avgAtmosphere = totalAtmosphere / reviewCount;
+                    const avgOverall = totalOverall / reviewCount;
+                    
+                    // Update business document
+                    return db.collection('businesses').doc(businessId).update({
+                        rating: avgOverall,
+                        reviewsCount: reviewCount,
+                        ratings: {
+                            quality: avgQuality,
+                            service: avgService,
+                            cleanliness: avgCleanliness,
+                            value: avgValue,
+                            atmosphere: avgAtmosphere
+                        }
+                    });
+                })
+                .then(() => {
+                    // Reload businesses to show updated ratings
+                    loadBusinesses();
+                })
+                .catch(error => {
+                    console.error('Error updating business ratings:', error);
+                });
+        }
+
+        // Open add business modal
+        function openAddBusinessModal() {
+            if (!currentUser || !currentUserData || currentUserData.role !== 'admin') {
+                showToast('غير مسموح لك بإضافة أماكن', 'error');
+                return;
+            }
+            
+            addBusinessModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Close add business modal
+        function closeAddBusinessModal() {
+            addBusinessModal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+            addBusinessForm.reset();
+            imagePreview.innerHTML = '';
+        }
+
+        // Handle image upload
+        function handleImageUpload(e) {
+            const files = e.target.files;
+            imagePreview.innerHTML = '';
+            
+            if (files.length > 0) {
+                Array.from(files).forEach(file => {
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(event) {
+                        const img = document.createElement('img');
+                        img.src = event.target.result;
+                        imagePreview.appendChild(img);
+                    };
+                    
+                    reader.readAsDataURL(file);
+                });
+            }
+        }
+
+        // Handle add business
+        function handleAddBusiness(e) {
+            e.preventDefault();
+            
+            if (!currentUser || !currentUserData || currentUserData.role !== 'admin') {
+                showToast('غير مسموح لك بإضافة أماكن', 'error');
+                return;
+            }
+            
+            const name = document.getElementById('businessNameInput').value;
+            const category = document.getElementById('businessCategory').value;
+            const region = document.getElementById('businessRegion').value;
+            const address = document.getElementById('businessAddress').value;
+            const description = document.getElementById('businessDescription').value;
+            const images = document.getElementById('businessImages').files;
+            
+            // Create business object
+            const business = {
+                name,
+                category,
+                region,
+                address,
+                description,
+                createdBy: currentUser.uid,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                rating: 0,
+                reviewsCount: 0,
+                ratings: {
+                    quality: 0,
+                    service: 0,
+                    cleanliness: 0,
+                    value: 0,
+                    atmosphere: 0
+                }
+            };
+            
+            // Add business to Firestore
+            db.collection('businesses').add(business)
+                .then(docRef => {
+                    // Upload images if any
+                    if (images.length > 0) {
+                        uploadImages(docRef.id, images);
+                    } else {
+                        showToast('تمت إضافة المكان بنجاح!', 'success');
+                        closeAddBusinessModal();
+                        loadBusinesses();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error adding business:', error);
+                    showToast('فشل إضافة المكان', 'error');
+                });
+        }
+
+        // Open edit business modal
+        function openEditBusinessModal(businessId) {
+            if (!currentUser || !currentUserData || currentUserData.role !== 'admin') {
+                showToast('غير مسموح لك بتعديل الأماكن', 'error');
+                return;
+            }
+            
+            selectedBusinessId = businessId;
+            
+            // Load business data
+            db.collection('businesses').doc(businessId).get()
+                .then(doc => {
+                    if (doc.exists) {
+                        const business = doc.data();
+                        
+                        // Populate form fields
+                        document.getElementById('editBusinessNameInput').value = business.name;
+                        document.getElementById('editBusinessCategory').value = business.category;
+                        document.getElementById('editBusinessRegion').value = business.region;
+                        document.getElementById('editBusinessAddress').value = business.address;
+                        document.getElementById('editBusinessDescription').value = business.description;
+                        
+                        // Show existing images
+                        if (business.imageUrl) {
+                            const img = document.createElement('img');
+                            img.src = business.imageUrl;
+                            editImagePreview.appendChild(img);
+                        }
+                        
+                        editBusinessModal.style.display = 'flex';
+                        document.body.style.overflow = 'hidden';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading business data:', error);
+                    showToast('فشل تحميل بيانات المكان', 'error');
+                });
+        }
+
+        // Close edit business modal
+        function closeEditBusinessModal() {
+            editBusinessModal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+            editBusinessForm.reset();
+            editImagePreview.innerHTML = '';
+        }
+
+        // Handle edit image upload
+        function handleEditImageUpload(e) {
+            const files = e.target.files;
+            editImagePreview.innerHTML = '';
+            
+            if (files.length > 0) {
+                Array.from(files).forEach(file => {
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(event) {
+                        const img = document.createElement('img');
+                        img.src = event.target.result;
+                        editImagePreview.appendChild(img);
+                    };
+                    
+                    reader.readAsDataURL(file);
+                });
+            }
+        }
+
+        // Handle edit business
+        function handleEditBusiness(e) {
+            e.preventDefault();
+            
+            if (!currentUser || !currentUserData || currentUserData.role !== 'admin') {
+                showToast('غير مسموح لك بتعديل الأماكن', 'error');
+                return;
+            }
+            
+            const name = document.getElementById('editBusinessNameInput').value;
+            const category = document.getElementById('editBusinessCategory').value;
+            const region = document.getElementById('editBusinessRegion').value;
+            const address = document.getElementById('editBusinessAddress').value;
+            const description = document.getElementById('editBusinessDescription').value;
+            const images = document.getElementById('editBusinessImages').files;
+            
+            // Update business object
+            const business = {
+                name,
+                category,
+                region,
+                address,
+                description,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            
+            // Update business in Firestore
+            db.collection('businesses').doc(selectedBusinessId).update(business)
+                .then(() => {
+                    // Upload new images if any
+                    if (images.length > 0) {
+                        uploadImages(selectedBusinessId, images);
+                    } else {
+                        showToast('تم تحديث المكان بنجاح!', 'success');
+                        closeEditBusinessModal();
+                        loadBusinesses();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error updating business:', error);
+                    showToast('فشل تحديث المكان', 'error');
+                });
+        }
+
+        // Open delete modal
+        function openDeleteModal(businessId) {
+            if (!currentUser || !currentUserData || currentUserData.role !== 'admin') {
+                showToast('غير مسموح لك بحذف الأماكن', 'error');
+                return;
+            }
+            
+            businessToDelete = businessId;
+            deleteModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        // Close delete modal
+        function closeDeleteModal() {
+            deleteModal.style.display = 'none';
+            document.body.style.overflow = 'auto';
+            businessToDelete = null;
+        }
+
+        // Handle delete business
+        function handleDeleteBusiness() {
+            if (!businessToDelete) return;
+            
+            // Delete business from Firestore
+            db.collection('businesses').doc(businessToDelete).delete()
+                .then(() => {
+                    // Delete associated reviews
+                    return db.collection('reviews')
+                        .where('businessId', '==', businessToDelete)
+                        .get();
+                })
+                .then(querySnapshot => {
+                    const batch = db.batch();
+                    querySnapshot.forEach(doc => {
+                        batch.delete(doc.ref);
+                    });
+                    return batch.commit();
+                })
+                .then(() => {
+                    showToast('تم حذف المكان بنجاح!', 'success');
+                    closeDeleteModal();
+                    loadBusinesses();
+                })
+                .catch(error => {
+                    console.error('Error deleting business:', error);
+                    showToast('فشل حذف المكان', 'error');
+                });
+        }
+
+        // Upload images
+        function uploadImages(businessId, images) {
+            const uploadPromises = [];
+            const imageUrls = [];
+            
+            Array.from(images).forEach((image, index) => {
+                const storageRef = storage.ref(`businesses/${businessId}/${image.name}`);
+                const uploadTask = storageRef.put(image);
+                
+                const promise = new Promise((resolve, reject) => {
+                    uploadTask.on('state_changed', 
+                        snapshot => {
+                            // Progress indicator could be added here
+                        },
+                        error => {
+                            reject(error);
+                        },
+                        () => {
+                            uploadTask.snapshot.ref.getDownloadURL().then(downloadURL => {
+                                imageUrls.push(downloadURL);
+                                resolve();
+                            });
+                        }
+                    );
+                });
+                
+                uploadPromises.push(promise);
+            });
+            
+            Promise.all(uploadPromises)
+                .then(() => {
+                    // Update business with image URLs
+                    return db.collection('businesses').doc(businessId).update({
+                        imageUrl: imageUrls[0], // Use first image as primary
+                        imageUrls: imageUrls
+                    });
+                })
+                .then(() => {
+                    showToast('تمت إضافة المكان بنجاح!', 'success');
+                    closeAddBusinessModal();
+                    closeEditBusinessModal();
+                    loadBusinesses();
+                })
+                .catch(error => {
+                    console.error('Error uploading images:', error);
+                    showToast('فشل رفع الصور', 'error');
+                });
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            toast.textContent = message;
+            toast.className = 'toast show';
+            
+            if (type === 'error') {
+                toast.classList.add('error');
+            } else if (type === 'success') {
+                toast.classList.add('success');
+            }
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Show loader
+        function showLoader() {
+            loader.style.display = 'block';
+        }
+
+        // Hide loader
+        function hideLoader() {
+            loader.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
